@@ -4,6 +4,7 @@ import '../../../app/providers.dart';
 import '../../../core/database/app_database.dart';
 import '../data/mini_set_repository.dart';
 import '../data/session_repository.dart';
+import '../domain/pace_profile.dart';
 import '../domain/session_blocks.dart';
 import '../domain/set_order.dart';
 
@@ -23,6 +24,12 @@ final sessionEntriesProvider =
       .watchSessionSets(sessionId)
       .map(groupIntoEntries),
 );
+
+/// How long this user takes per exercise, learned from past workouts. Used
+/// by the time estimates.
+final paceProfileProvider = FutureProvider.autoDispose<PaceProfile>((ref) async =>
+    buildPaceProfile(
+        await ref.watch(sessionRepositoryProvider).recentPaceSessions()));
 
 /// Last completed performance of an exercise (for the "Last:" line).
 final lastPerformanceProvider =

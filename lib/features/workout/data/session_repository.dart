@@ -5,6 +5,7 @@ import '../../programs/domain/rep_scheme.dart';
 import '../domain/progressive_loading.dart';
 import '../domain/rest_timing.dart';
 import '../domain/session_blocks.dart';
+import '../domain/pace_profile.dart';
 
 /// A deleted set with its mini-sets, kept for Undo.
 class DeletedSet {
@@ -331,6 +332,37 @@ class SessionRepository {
         await _db.into(_db.miniSetLogs).insert(m);
       }
     });
+  }
+
+  // ───────── Pace ─────────
+
+  /// Completed sets of the most recent completed sessions, for learning how
+  /// long this user takes per exercise (see buildPaceProfile). Newest first.
+  Future<List<PaceSession>> recentPaceSessions({int limit = 12}) async {
+    final sessions = await (_db.select(_db.workoutSessions)
+          ..where((s) => s.status.equalsValue(SessionStatus.completed))
+          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)])
+          ..limit(limit))
+        .get();
+    if (sessions.isEmpty) return const [];
+    final logs = await (_db.select(_db.setLogs)
+          ..where((l) =>
+              l.sessionId.isIn([for (final s in sessions) s.id]) &
+              l.isCompleted.equals(true) &
+              l.completedAt.isNotNull()))
+        .get();
+    return [
+      for (final s in sessions)
+        PaceSession(
+          startedAt: s.startedAt,
+          sets: [
+            for (final l in logs)
+              if (l.sessionId == s.id)
+                PaceSample(
+                    exerciseId: l.exerciseId, completedAt: l.completedAt!),
+          ],
+        ),
+    ];
   }
 
   // ───────── Rest ─────────

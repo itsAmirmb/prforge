@@ -8,6 +8,7 @@ import '../../programs/data/prescription_repository.dart';
 import '../../programs/presentation/prescription_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../domain/duration_estimate.dart';
+import '../domain/pace_profile.dart';
 import '../domain/set_order.dart';
 import 'rest_timer_state.dart';
 import 'workout_providers.dart';
@@ -34,7 +35,8 @@ class DayEstimateLabel extends ConsumerWidget {
         estimateSetsForPlan([for (final i in items) i.prescription], groups);
     final estimate = estimateDuration(sets,
         defaultRest: settings.restSeconds,
-        exerciseChangeRest: settings.restBetweenExercises);
+        exerciseChangeRest: settings.restBetweenExercises,
+        pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty);
     return Text(
       'Estimated time ${formatEstimate(estimate, roundToMinutes: 5)}',
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -99,14 +101,23 @@ class _RemainingEstimateChipState extends ConsumerState<RemainingEstimateChip> {
       }
     }
 
-    final todo = estimateSetsForSession(performingOrder(entries),
+    final ordered = performingOrder(entries);
+    final todo = estimateSetsForSession(ordered,
         prescriptions: prescriptions, groups: groups);
     if (todo.isEmpty) return const SizedBox.shrink();
     final rest = ref.watch(restTimerProvider)?.remaining();
-    final left = estimateDuration(todo,
-            defaultRest: settings.restSeconds,
-            exerciseChangeRest: settings.restBetweenExercises) +
-        (rest != null && rest > Duration.zero ? rest : Duration.zero);
+    var lastDone = session.startedAt;
+    for (final s in ordered) {
+      final t = s.completedAt;
+      if (s.isCompleted && t != null && t.isAfter(lastDone)) lastDone = t;
+    }
+    final left = estimateRemaining(todo,
+        defaultRest: settings.restSeconds,
+        exerciseChangeRest: settings.restBetweenExercises,
+        pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty,
+        sinceLastSet: DateTime.now().difference(lastDone),
+        restRemaining:
+            rest != null && rest > Duration.zero ? rest : Duration.zero);
     return Text(
       '${formatEstimate(left)} left',
       style: Theme.of(context).textTheme.labelMedium,
