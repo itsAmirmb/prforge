@@ -2,10 +2,10 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../programs/domain/rep_scheme.dart';
+import '../domain/pace_profile.dart';
 import '../domain/progressive_loading.dart';
 import '../domain/rest_timing.dart';
 import '../domain/session_blocks.dart';
-import '../domain/pace_profile.dart';
 
 /// A deleted set with its mini-sets, kept for Undo.
 class DeletedSet {

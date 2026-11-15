@@ -6,6 +6,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../domain/progress.dart';
 import 'line_chart.dart';
 import 'progress_providers.dart';
@@ -53,7 +54,7 @@ class _ExerciseProgressScreenState
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends ConsumerWidget {
   const _Content(
       {required this.progress, required this.metric, required this.onMetric});
 
@@ -68,7 +69,8 @@ class _Content extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final calendar = ref.watch(calendarProvider);
     final theme = Theme.of(context);
     final points = progress.points;
     final maxWeight = progress.maxWeight;
@@ -111,10 +113,10 @@ class _Content extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(formatDateTime(points.first.date).split(' · ').first,
+              Text(formatDate(points.first.date, calendar: calendar),
                   style: theme.textTheme.labelSmall),
               if (points.length > 1)
-                Text(formatDateTime(points.last.date).split(' · ').first,
+                Text(formatDate(points.last.date, calendar: calendar),
                     style: theme.textTheme.labelSmall),
             ],
           ),
@@ -189,7 +191,7 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _SessionRow extends StatelessWidget {
+class _SessionRow extends ConsumerWidget {
   const _SessionRow({required this.point, required this.previous});
 
   final SessionPoint point;
@@ -204,13 +206,14 @@ class _SessionRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final calendar = ref.watch(calendarProvider);
     final delta = _delta();
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(patternText(point.segments)),
       subtitle: Text(
-          '${formatDateTime(point.date).split(' · ').first} · '
+          '${formatDate(point.date, calendar: calendar)} · '
           '${point.sets} sets · ${point.totalReps} reps'),
       trailing: delta == null ? null : Text(delta),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/format.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../../progress/domain/progress.dart';
 import '../../progress/presentation/exercise_progress_screen.dart';
 import '../../progress/presentation/progress_providers.dart';
@@ -100,17 +101,18 @@ class ExerciseHistorySheet extends ConsumerWidget {
   }
 }
 
-class _SessionTile extends StatelessWidget {
+class _SessionTile extends ConsumerWidget {
   const _SessionTile({required this.point});
 
   final SessionPoint point;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final calendar = ref.watch(calendarProvider);
     return ListTile(
       dense: true,
       title: Text(patternText(point.segments)),
-      subtitle: Text('${formatDate(point.date)} · ${point.sets} sets · '
+      subtitle: Text('${formatDate(point.date, calendar: calendar)} · ${point.sets} sets · '
           '${point.totalReps} reps'),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show ThemeMode;
 
 import '../../../core/feedback/speech_service.dart' show SpeechLanguage;
+import '../../../core/utils/date_format.dart' show AppCalendar;
 import '../../workout/domain/rest_countdown.dart';
 import '../../workout/domain/rest_timing.dart';
 
@@ -15,6 +16,7 @@ abstract final class SettingKeys {
   static const vibration = 'vibration';
   static const keepScreenOn = 'keepScreenOn';
   static const themeMode = 'themeMode';
+  static const calendar = 'calendar';
   static const showWorkoutClock = 'showWorkoutClock';
   static const showExerciseClock = 'showExerciseClock';
   static const showSetClock = 'showSetClock';
@@ -49,6 +51,7 @@ class UserSettings {
     this.vibration = true,
     this.keepScreenOn = true,
     this.themeMode = ThemeMode.system,
+    this.calendar = AppCalendar.gregorian,
     this.showWorkoutClock = true,
     this.showExerciseClock = true,
     this.showSetClock = true,
@@ -83,6 +86,9 @@ class UserSettings {
   /// Keep the screen on while a workout is open.
   final bool keepScreenOn;
   final ThemeMode themeMode;
+
+  /// Calendar dates are shown in.
+  final AppCalendar calendar;
 
   /// Which stopwatches the workout screen shows: whole workout, each
   /// exercise, each set.
@@ -141,6 +147,8 @@ class UserSettings {
       sound: flag(SettingKeys.sound, true),
       vibration: flag(SettingKeys.vibration, true),
       keepScreenOn: flag(SettingKeys.keepScreenOn, true),
+      calendar: AppCalendar.values.asNameMap()[map[SettingKeys.calendar]] ??
+          AppCalendar.gregorian,
       themeMode: ThemeMode.values.asNameMap()[map[SettingKeys.themeMode]] ??
           ThemeMode.system,
       showWorkoutClock: flag(SettingKeys.showWorkoutClock, true),

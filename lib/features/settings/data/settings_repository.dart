@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/feedback/speech_service.dart' show SpeechLanguage;
+import '../../../core/utils/date_format.dart' show AppCalendar;
 import '../../workout/domain/rest_countdown.dart';
 import '../domain/user_settings.dart';
 
@@ -53,6 +54,9 @@ class SettingsRepository {
 
   Future<void> setShowSetClock(bool on) =>
       _put(SettingKeys.showSetClock, on.toString());
+
+  Future<void> setCalendar(AppCalendar calendar) =>
+      _put(SettingKeys.calendar, calendar.name);
 
   Future<void> setShowEstimate(bool on) =>
       _put(SettingKeys.showEstimate, on.toString());

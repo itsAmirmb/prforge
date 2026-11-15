@@ -5,6 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../../workout/domain/rest_pause.dart';
 import '../../workout/domain/session_blocks.dart';
 import '../../workout/presentation/exercise_history_sheet.dart';
@@ -86,7 +87,8 @@ class SessionDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg + 4, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
               child: Text(
-                formatDateTime(summary.session.startedAt),
+                formatDateTime(summary.session.startedAt,
+                    calendar: ref.watch(calendarProvider)),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -138,19 +140,21 @@ class _ExerciseTitle extends StatelessWidget {
 }
 
 /// Timing line: "09:12 – 09:21 · 9m".
-class _TimingLine extends StatelessWidget {
+class _TimingLine extends ConsumerWidget {
   const _TimingLine(this.timing);
 
   final EntryTiming? timing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final calendar = ref.watch(calendarProvider);
     final t = timing;
     if (t == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Text(
-        '${formatTime(t.start)} – ${formatTime(t.end)} · ${formatDuration(t.duration)}',
+        '${formatTime(t.start, calendar: calendar)} – '
+        '${formatTime(t.end, calendar: calendar)} · ${formatDuration(t.duration)}',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),

@@ -14,6 +14,7 @@ import '../../programs/domain/program_template.dart';
 import '../../programs/domain/program_template_guide.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme.dart';
+import '../../../core/utils/date_format.dart' show AppCalendar;
 import '../../../core/widgets/state_views.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/feedback/speech_service.dart';
@@ -381,6 +382,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   selected: {settings.themeMode},
                   onSelectionChanged: (v) =>
                       ref.read(settingsRepositoryProvider).setThemeMode(v.first),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: const Text('Calendar'),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SegmentedButton<AppCalendar>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                          value: AppCalendar.gregorian,
+                          label: Text('Gregorian')),
+                      ButtonSegment(
+                          value: AppCalendar.jalali, label: Text('شمسی')),
+                    ],
+                    selected: {settings.calendar},
+                    onSelectionChanged: (s) => ref
+                        .read(settingsRepositoryProvider)
+                        .setCalendar(s.first),
+                  ),
                 ),
               ),
           ]),
