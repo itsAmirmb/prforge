@@ -45,6 +45,28 @@ String formatDate(DateTime t, {AppCalendar calendar = AppCalendar.gregorian}) {
   return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
 }
 
+/// "15 Nov"; in Jalali "۲۴ آبان" (local time).
+String formatShortDate(DateTime t,
+    {AppCalendar calendar = AppCalendar.gregorian}) {
+  final d = t.toLocal();
+  if (_jalali(calendar)) {
+    final j = gregorianToJalali(d);
+    return toPersianDigits('${j.day} ${_persianMonths[j.month - 1]}');
+  }
+  return '${d.day} ${_months[d.month - 1]}';
+}
+
+/// "Nov 2026"; in Jalali "آبان ۱۴۰۵" (local time).
+String formatMonthYear(DateTime t,
+    {AppCalendar calendar = AppCalendar.gregorian}) {
+  final d = t.toLocal();
+  if (_jalali(calendar)) {
+    final j = gregorianToJalali(d);
+    return toPersianDigits('${_persianMonths[j.month - 1]} ${j.year}');
+  }
+  return '${_months[d.month - 1]} ${d.year}';
+}
+
 /// "09:05" (local time, 24h); in Jalali with Persian digits.
 String formatTime(DateTime t, {AppCalendar calendar = AppCalendar.gregorian}) {
   final d = t.toLocal();

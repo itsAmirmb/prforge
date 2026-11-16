@@ -8,10 +8,9 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../domain/progress.dart';
-import 'line_chart.dart';
+import '../domain/progress_chart.dart';
+import 'progress_chart.dart';
 import 'progress_providers.dart';
-
-enum _Metric { maxWeight, volume, totalReps }
 
 String _kg(double v) => '${formatWeight(v)} kg';
 
@@ -27,7 +26,8 @@ class ExerciseProgressScreen extends ConsumerStatefulWidget {
 
 class _ExerciseProgressScreenState
     extends ConsumerState<ExerciseProgressScreen> {
-  _Metric _metric = _Metric.maxWeight;
+  ProgressMetric _metric = ProgressMetric.e1rm;
+  ChartRange _range = ChartRange.all;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +46,9 @@ class _ExerciseProgressScreenState
           return _Content(
             progress: progress,
             metric: _metric,
+            range: _range,
             onMetric: (m) => setState(() => _metric = m),
+            onRange: (r) => setState(() => _range = r),
           );
         },
       ),
@@ -55,18 +57,19 @@ class _ExerciseProgressScreenState
 }
 
 class _Content extends ConsumerWidget {
-  const _Content(
-      {required this.progress, required this.metric, required this.onMetric});
+  const _Content({
+    required this.progress,
+    required this.metric,
+    required this.range,
+    required this.onMetric,
+    required this.onRange,
+  });
 
   final ExerciseProgress progress;
-  final _Metric metric;
-  final ValueChanged<_Metric> onMetric;
-
-  double? _value(SessionPoint p) => switch (metric) {
-        _Metric.maxWeight => p.maxWeight,
-        _Metric.volume => p.volumeKg,
-        _Metric.totalReps => p.totalReps.toDouble(),
-      };
+  final ProgressMetric metric;
+  final ChartRange range;
+  final ValueChanged<ProgressMetric> onMetric;
+  final ValueChanged<ChartRange> onRange;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,30 +99,14 @@ class _Content extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SegmentedButton<_Metric>(
-          segments: const [
-            ButtonSegment(value: _Metric.maxWeight, label: Text('Max weight')),
-            ButtonSegment(value: _Metric.volume, label: Text('Volume')),
-            ButtonSegment(value: _Metric.totalReps, label: Text('Reps')),
-          ],
-          selected: {metric},
-          onSelectionChanged: (s) => onMetric(s.first),
-        ),
-        const SizedBox(height: 12),
-        LineChart(values: [for (final p in points) _value(p)]),
-        Padding(
-          padding: const EdgeInsets.only(left: 44, top: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(formatDate(points.first.date, calendar: calendar),
-                  style: theme.textTheme.labelSmall),
-              if (points.length > 1)
-                Text(formatDate(points.last.date, calendar: calendar),
-                    style: theme.textTheme.labelSmall),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        _ProgressSection(
+          points: points,
+          metric: metric,
+          range: range,
+          calendar: calendar,
+          onMetric: onMetric,
+          onRange: onRange,
         ),
         const SizedBox(height: 24),
         Text('Best reps at each weight', style: theme.textTheme.titleMedium),
@@ -216,6 +203,148 @@ class _SessionRow extends ConsumerWidget {
           '${formatDate(point.date, calendar: calendar)} · '
           '${point.sets} sets · ${point.totalReps} reps'),
       trailing: delta == null ? null : Text(delta),
+    );
+  }
+}
+
+/// Metric and range pickers, the change over the period, and the chart.
+class _ProgressSection extends StatelessWidget {
+  const _ProgressSection({
+    required this.points,
+    required this.metric,
+    required this.range,
+    required this.calendar,
+    required this.onMetric,
+    required this.onRange,
+  });
+
+  final List<SessionPoint> points;
+  final ProgressMetric metric;
+  final ChartRange range;
+  final AppCalendar calendar;
+  final ValueChanged<ProgressMetric> onMetric;
+  final ValueChanged<ChartRange> onRange;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    // Only metrics this exercise has data for (a bodyweight exercise has no
+    // weight, so no 1RM).
+    final available = [
+      for (final m in ProgressMetric.values)
+        if (points.any((p) => m.valueOf(p) != null)) m,
+    ];
+    final shown = available.contains(metric)
+        ? metric
+        : (available.isEmpty ? ProgressMetric.reps : available.first);
+    final series = buildSeries(points, shown,
+        range: range, now: DateTime.now());
+    final change = changeOver(series);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final m in available)
+              ChoiceChip(
+                label: Text(m.label),
+                selected: m == shown,
+                onSelected: (_) => onMetric(m),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (series.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Center(
+              child: Text('No sessions in the ${range.description}.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant)),
+            ),
+          )
+        else ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                  '${formatChartValue(series.last.value)} ${shown.unit}',
+                  style: theme.textTheme.headlineSmall),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: _ChangeLabel(change: change, unit: shown.unit)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ProgressChart(
+              series: series, unit: shown.unit, calendar: calendar),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        SegmentedButton<ChartRange>(
+          showSelectedIcon: false,
+          segments: [
+            for (final r in ChartRange.values)
+              ButtonSegment(value: r, label: Text(r.label)),
+          ],
+          selected: {range},
+          onSelectionChanged: (s) => onRange(s.first),
+        ),
+        if (shown == ProgressMetric.e1rm)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+                'Estimated from your best set of each session (Epley formula, '
+                'sets of 1-12 reps).',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+      ],
+    );
+  }
+}
+
+/// "+5 kg (+6.4%) in this period", with an arrow: the direction never relies
+/// on colour alone, and a drop is shown calmly (a deload is normal).
+class _ChangeLabel extends StatelessWidget {
+  const _ChangeLabel({required this.change, required this.unit});
+
+  final SeriesChange? change;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final c = change;
+    if (c == null) {
+      return Text('Not enough sessions to compare',
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: scheme.onSurfaceVariant));
+    }
+    final up = c.delta > 0.0001, down = c.delta < -0.0001;
+    final color = up ? scheme.success : scheme.onSurfaceVariant;
+    final sign = up ? '+' : (down ? '−' : '');
+    final percent = c.percent == null
+        ? ''
+        : ' ($sign${c.percent!.abs().toStringAsFixed(1)}%)';
+    return Row(
+      children: [
+        Icon(
+            up
+                ? Icons.trending_up
+                : (down ? Icons.trending_down : Icons.trending_flat),
+            size: 20,
+            color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+              '$sign${formatChartValue(c.delta.abs())} $unit$percent',
+              style: theme.textTheme.bodyMedium?.copyWith(color: color)),
+        ),
+      ],
     );
   }
 }

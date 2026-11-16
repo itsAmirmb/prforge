@@ -36,6 +36,7 @@ class SessionPoint {
     required this.volumeKg,
     required this.sets,
     required this.segments,
+    this.bestE1rm,
   });
 
   final int sessionId;
@@ -54,6 +55,23 @@ class SessionPoint {
 
   /// Every segment in the order performed (the progression pattern).
   final List<Segment> segments;
+
+  /// Estimated one-rep max of the best set, null without a weighted set of
+  /// 1-12 reps (see [estimatedOneRepMax]).
+  final double? bestE1rm;
+}
+
+/// Most reps a set can have for the one-rep-max estimate to be trusted.
+const maxRepsForE1rm = 12;
+
+/// Estimated one-rep max (Epley: weight x (1 + reps / 30)). Null for no
+/// weight, and for sets over [maxRepsForE1rm] reps, where formulas get
+/// unreliable.
+double? estimatedOneRepMax(double? weight, int reps) {
+  if (weight == null || weight <= 0 || reps < 1 || reps > maxRepsForE1rm) {
+    return null;
+  }
+  return reps == 1 ? weight : weight * (1 + reps / 30);
 }
 
 /// Best performance at one weight across all sessions.
@@ -116,7 +134,12 @@ ExerciseProgress buildExerciseProgress(Iterable<LoggedSet> sets) {
     var bestRepsAtMax = 0;
     var totalReps = 0;
     var volume = 0.0;
+    double? bestE1rm;
     for (final seg in segments) {
+      final e1rm = estimatedOneRepMax(seg.weight, seg.reps);
+      if (e1rm != null && (bestE1rm == null || e1rm > bestE1rm)) {
+        bestE1rm = e1rm;
+      }
       totalReps += seg.reps;
       volume += (seg.weight ?? 0) * seg.reps;
       if (seg.weight == maxWeight && seg.reps > bestRepsAtMax) {
@@ -132,6 +155,7 @@ ExerciseProgress buildExerciseProgress(Iterable<LoggedSet> sets) {
       volumeKg: volume,
       sets: list.length,
       segments: segments,
+      bestE1rm: bestE1rm,
     ));
   }
   points.sort((a, b) {
