@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/feedback/speech_service.dart';
+import '../../progress/presentation/progress_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../domain/rest_announcement.dart';
 import '../domain/set_order.dart';
@@ -16,6 +17,40 @@ class WorkoutActions {
   WorkoutActions(this._ref);
 
   final Ref _ref;
+
+  // Exercises whose name was already announced in the current workout: the
+  // last weight is said only the first time.
+  final Set<int> _introduced = {};
+  int? _introducedSession;
+
+  bool _firstEntry(int sessionId, int exerciseId) {
+    if (_introducedSession != sessionId) {
+      _introducedSession = sessionId;
+      _introduced.clear();
+    }
+    return _introduced.add(exerciseId);
+  }
+
+  /// The weight of the exercise's latest finished session, to say right after
+  /// its name; null when it is not the first time, the setting is off, or
+  /// there is no history.
+  Future<Utterance?> _lastWeightFor(int sessionId, int exerciseId,
+      {required bool persianAvailable}) async {
+    final settings = _ref.read(userSettingsProvider);
+    if (!settings.speakLastWeight || !_firstEntry(sessionId, exerciseId)) {
+      return null;
+    }
+    final progress = await _ref
+        .read(progressRepositoryProvider)
+        .watchExercise(exerciseId)
+        .first;
+    if (progress.points.isEmpty) return null;
+    return buildLastWeight(
+      weightKg: progress.points.last.maxWeight,
+      persianAvailable: persianAvailable,
+      language: settings.speechLanguage,
+    );
+  }
 
   /// Marks [log] done, gives feedback and starts the rest timer.
   Future<void> completeSet(SetLog log) async {
@@ -66,6 +101,7 @@ class WorkoutActions {
     if (name == null) return;
 
     final speech = _ref.read(speechServiceProvider);
+    final persianAvailable = await speech.persianAvailable;
     final utterances = buildAnnouncement(
       exerciseName: name,
       exerciseChanged: true,
@@ -74,8 +110,13 @@ class WorkoutActions {
       sayName: true,
       sayWeight: false,
       sayReps: false,
-      persianAvailable: await speech.persianAvailable,
+      persianAvailable: persianAvailable,
     );
+    if (utterances.isNotEmpty) {
+      final last = await _lastWeightFor(done.sessionId, next.exerciseId,
+          persianAvailable: persianAvailable);
+      if (last != null) utterances.add(last);
+    }
     // Let the tick / headset beep finish first.
     if (settings.sound) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -145,20 +186,40 @@ class WorkoutActions {
     if (name == null) return;
 
     final speech = _ref.read(speechServiceProvider);
+    final persianAvailable = settings.speakExerciseName ||
+            settings.speechLanguage == SpeechLanguage.persian
+        ? await speech.persianAvailable
+        : false;
+    final changed =
+        previous == null || previous.exerciseId != next.exerciseId;
     final utterances = buildAnnouncement(
       exerciseName: name,
-      exerciseChanged: previous == null || previous.exerciseId != next.exerciseId,
+      exerciseChanged: changed,
       weightKg: next.weightKg,
       reps: next.reps,
       sayName: settings.speakExerciseName,
       sayWeight: settings.speakWeight,
       sayReps: settings.speakReps,
       language: settings.speechLanguage,
-      persianAvailable: settings.speakExerciseName ||
-              settings.speechLanguage == SpeechLanguage.persian
-          ? await speech.persianAvailable
-          : false,
+      persianAvailable: persianAvailable,
     );
+    // The name is the first utterance, when it is spoken at all.
+    final nameSpoken = changed &&
+        buildAnnouncement(
+          exerciseName: name,
+          exerciseChanged: true,
+          weightKg: null,
+          reps: null,
+          sayName: settings.speakExerciseName,
+          sayWeight: false,
+          sayReps: false,
+          persianAvailable: persianAvailable,
+        ).isNotEmpty;
+    if (nameSpoken) {
+      final last = await _lastWeightFor(session.id, next.exerciseId,
+          persianAvailable: persianAvailable);
+      if (last != null) utterances.insert(1, last);
+    }
     // Let the rest-over beep finish first.
     if (settings.sound) {
       await Future<void>.delayed(const Duration(milliseconds: 600));

@@ -4,6 +4,19 @@ import '../../../core/utils/spoken_numbers.dart';
 
 final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
+/// The weight used last time, said right after the exercise name: the number
+/// only, in the chosen language. Null without a weight.
+Utterance? buildLastWeight({
+  required double? weightKg,
+  required bool persianAvailable,
+  SpeechLanguage language = SpeechLanguage.english,
+}) {
+  if (weightKg == null || formatWeight(weightKg) == null) return null;
+  return language == SpeechLanguage.persian && persianAvailable
+      ? Utterance(persianWeight(weightKg), 'fa-IR')
+      : Utterance(englishWeight(weightKg), 'en-US');
+}
+
 /// What to say when a rest is over, for the next set.
 ///
 /// The exercise name comes first, only when [exerciseChanged]; it is read in
@@ -45,8 +58,8 @@ List<Utterance> buildAnnouncement({
           if (hasReps) reps == 1 ? '1 rep' : '$reps reps',
         ];
   if (parts.isNotEmpty) {
-    result.add(
-        Utterance(parts.join(inPersian ? '، ' : ', '), inPersian ? 'fa-IR' : 'en-US'));
+    result.add(Utterance(
+        parts.join(inPersian ? '، ' : ', '), inPersian ? 'fa-IR' : 'en-US'));
   }
   return result;
 }

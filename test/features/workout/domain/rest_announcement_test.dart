@@ -81,4 +81,33 @@ void main() {
     expect(say(weight: 12.5, changed: false),
         const [Utterance('12 point 5 kilos, 10 reps', 'en-US')]);
   });
+
+  group('last weight', () {
+    test('number only, no unit word', () {
+      final u = buildLastWeight(weightKg: 62.5, persianAvailable: true)!;
+      expect(u.text, '62 point 5');
+      expect(u.language, 'en-US');
+    });
+
+    test('in Persian when chosen and available', () {
+      final u = buildLastWeight(
+          weightKg: 60,
+          persianAvailable: true,
+          language: SpeechLanguage.persian)!;
+      expect(u.language, 'fa-IR');
+      expect(u.text.contains('کیلو'), isFalse);
+    });
+
+    test('falls back to English without a Persian voice; none without weight',
+        () {
+      expect(
+          buildLastWeight(
+                  weightKg: 60,
+                  persianAvailable: false,
+                  language: SpeechLanguage.persian)!
+              .language,
+          'en-US');
+      expect(buildLastWeight(weightKg: null, persianAvailable: true), isNull);
+    });
+  });
 }

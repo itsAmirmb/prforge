@@ -80,6 +80,9 @@ class SettingsRepository {
   Future<void> setSpeakExerciseName(bool on) =>
       _put(SettingKeys.speakExerciseName, on.toString());
 
+  Future<void> setSpeakLastWeight(bool on) =>
+      _put(SettingKeys.speakLastWeight, on.toString());
+
   Future<void> setThemeMode(ThemeMode mode) =>
       _put(SettingKeys.themeMode, mode.name);
 }

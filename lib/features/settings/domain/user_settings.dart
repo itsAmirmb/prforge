@@ -25,6 +25,7 @@ abstract final class SettingKeys {
   static const speakReps = 'speakReps';
   static const speakWeight = 'speakWeight';
   static const speakExerciseName = 'speakExerciseName';
+  static const speakLastWeight = 'speakLastWeight';
   static const plateauWeeks = 'plateauWeeks';
   static const plateauSessions = 'plateauSessions';
 }
@@ -60,6 +61,7 @@ class UserSettings {
     this.speakReps = true,
     this.speakWeight = false,
     this.speakExerciseName = true,
+    this.speakLastWeight = true,
     this.plateauWeeks = 3,
     this.plateauSessions = 3,
   });
@@ -109,6 +111,10 @@ class UserSettings {
   final bool speakReps;
   final bool speakWeight;
   final bool speakExerciseName;
+
+  /// Right after the name of an exercise first comes up in a workout: say the
+  /// weight used last time (the number only).
+  final bool speakLastWeight;
   final int plateauWeeks;
   final int plateauSessions;
 
@@ -159,6 +165,7 @@ class UserSettings {
       speakReps: flag(SettingKeys.speakReps, true),
       speakWeight: flag(SettingKeys.speakWeight, false),
       speakExerciseName: flag(SettingKeys.speakExerciseName, true),
+      speakLastWeight: flag(SettingKeys.speakLastWeight, true),
       plateauWeeks: inRange(SettingKeys.plateauWeeks, minPlateauWeeks,
           maxPlateauWeeks, 3),
       plateauSessions: inRange(SettingKeys.plateauSessions,

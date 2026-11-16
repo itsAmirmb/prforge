@@ -300,6 +300,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged:
                     ref.read(settingsRepositoryProvider).setSpeakExerciseName,
               ),
+              SwitchListTile(
+                secondary: const Icon(Icons.history),
+                title: const Text('Say last weight'),
+                subtitle: const Text(
+                    'Once, right after the name of a new exercise: the weight from last session (number only)'),
+                value: settings.speakLastWeight,
+                onChanged:
+                    ref.read(settingsRepositoryProvider).setSpeakLastWeight,
+              ),
               ListTile(
                 leading: const Icon(Icons.play_circle_outline),
                 title: const Text('Test voice'),
