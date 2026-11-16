@@ -60,7 +60,7 @@ class UserSettings {
     this.speakReps = true,
     this.speakWeight = false,
     this.speakExerciseName = true,
-    this.plateauWeeks = 2,
+    this.plateauWeeks = 3,
     this.plateauSessions = 3,
   });
 
@@ -160,7 +160,7 @@ class UserSettings {
       speakWeight: flag(SettingKeys.speakWeight, false),
       speakExerciseName: flag(SettingKeys.speakExerciseName, true),
       plateauWeeks: inRange(SettingKeys.plateauWeeks, minPlateauWeeks,
-          maxPlateauWeeks, 2),
+          maxPlateauWeeks, 3),
       plateauSessions: inRange(SettingKeys.plateauSessions,
           minPlateauSessions, maxPlateauSessions, 3),
     );

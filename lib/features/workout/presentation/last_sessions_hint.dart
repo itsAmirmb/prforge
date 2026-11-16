@@ -68,8 +68,13 @@ class LastSessionsHint extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Same weight (${formatWeight(plateau.weight)} kg) for '
-                        '${plateau.weeks} weeks · ${plateau.sessions} sessions',
+                        plateau.identical
+                            ? 'Same numbers for ${plateau.weeks} weeks · '
+                                '${plateau.sessions} sessions: time to add '
+                                'weight or reps'
+                            : 'No progress at ${formatWeight(plateau.weight)} '
+                                'kg for ${plateau.weeks} weeks · '
+                                '${plateau.sessions} sessions',
                         style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant),
                       ),

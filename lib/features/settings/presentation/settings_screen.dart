@@ -344,7 +344,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SwitchListTile(
                 secondary: const Icon(Icons.trending_flat),
                 title: const Text('Plateau reminder'),
-                subtitle: const Text('Note when the weight has not gone up'),
+                subtitle:
+                    const Text('Note when weight and reps have not gone up'),
                 value: settings.plateauHint,
                 onChanged: ref.read(settingsRepositoryProvider).setPlateauHint,
               ),
