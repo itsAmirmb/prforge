@@ -7,6 +7,7 @@ import '../core/feedback/headset_service.dart';
 import '../features/exercises/presentation/exercise_list_screen.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/programs/presentation/program_list_screen.dart';
+import '../features/progress/presentation/overview_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/workout/presentation/rest_alarm.dart';
 import '../features/workout/presentation/workout_actions.dart';
@@ -53,6 +54,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         children: const [
           ProgramListScreen(),
           HistoryScreen(),
+          OverviewScreen(),
           ExerciseListScreen(),
           SettingsScreen(),
         ],
@@ -86,6 +88,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   icon: Icon(Icons.history),
                   selectedIcon: Icon(Icons.history_toggle_off),
                   label: 'History'),
+              NavigationDestination(
+                  icon: Icon(Icons.insights_outlined),
+                  selectedIcon: Icon(Icons.insights),
+                  label: 'Progress'),
               NavigationDestination(
                   icon: Icon(Icons.fitness_center_outlined),
                   selectedIcon: Icon(Icons.fitness_center),
