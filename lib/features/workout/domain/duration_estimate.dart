@@ -119,11 +119,16 @@ Duration estimateRemaining(
 
 /// The sets of a workout day in performing order, as startSession will
 /// create them: a lone exercise set by set, a superset round by round.
-/// [prescriptions] must be sorted by plan order.
+/// Disabled exercises are skipped. [prescriptions] must be sorted by plan
+/// order.
 List<EstimateSet> estimateSetsForPlan(
-  List<ExercisePrescription> prescriptions,
+  List<ExercisePrescription> allPrescriptions,
   Map<int, SupersetGroup> groups,
 ) {
+  final prescriptions = [
+    for (final p in allPrescriptions)
+      if (p.isEnabled) p,
+  ];
   EstimateSet make(ExercisePrescription p, int i, {SupersetGroup? group}) =>
       EstimateSet(
         exerciseId: p.exerciseId,

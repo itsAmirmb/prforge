@@ -120,6 +120,12 @@ class PrescriptionRepository {
     );
   }
 
+  /// Enables or disables an exercise. A disabled one keeps all its settings
+  /// and is skipped when a workout is started.
+  Future<void> setEnabled(int id, bool enabled) =>
+      (_db.update(_db.exercisePrescriptions)..where((p) => p.id.equals(id)))
+          .write(ExercisePrescriptionsCompanion(isEnabled: Value(enabled)));
+
   /// Persists the given order (first id gets index 0, and so on).
   ///
   /// Only for days without supersets; the day screen uses

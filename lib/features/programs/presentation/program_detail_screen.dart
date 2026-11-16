@@ -5,6 +5,8 @@ import '../../../core/database/app_database.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/name_dialog.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../workout/domain/duration_estimate.dart';
+import '../../workout/presentation/estimate_labels.dart';
 import '../data/workout_day_repository.dart';
 import 'program_providers.dart';
 import 'workout_day_screen.dart';
@@ -110,7 +112,9 @@ class ProgramDetailScreen extends ConsumerWidget {
               final day = list[i];
               return Card(
                 key: ValueKey(day.id),
-                child: ListTile(
+                child: Consumer(builder: (context, ref, _) {
+                  final estimate = ref.watch(dayEstimateProvider(day.id));
+                  return ListTile(
                 leading: CircleAvatar(
                   backgroundColor:
                       Theme.of(context).colorScheme.primaryContainer,
@@ -120,6 +124,9 @@ class ProgramDetailScreen extends ConsumerWidget {
                 ),
                 title: Text(day.name,
                     style: Theme.of(context).textTheme.titleMedium),
+                subtitle: estimate == null
+                    ? null
+                    : Text('Estimated ${formatEstimate(estimate, roundToMinutes: 5)}'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => WorkoutDayScreen(day: day),
                 )),
@@ -144,7 +151,8 @@ class ProgramDetailScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-              ));
+              );
+                }));
             },
           );
         },

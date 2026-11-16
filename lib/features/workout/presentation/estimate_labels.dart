@@ -13,6 +13,27 @@ import '../domain/set_order.dart';
 import 'rest_timer_state.dart';
 import 'workout_providers.dart';
 
+/// Estimated time of a workout day as it would start now (disabled
+/// exercises left out), or null when it is off or there is nothing to do.
+final dayEstimateProvider =
+    Provider.autoDispose.family<Duration?, int>((ref, dayId) {
+  final settings = ref.watch(userSettingsProvider);
+  final items = ref.watch(dayPrescriptionsProvider(dayId)).value;
+  if (!settings.showEstimate || items == null) return null;
+  final groups = {
+    for (final g in ref.watch(daySupersetGroupsProvider(dayId)).value ??
+        const <SupersetGroup>[])
+      g.id: g,
+  };
+  final sets =
+      estimateSetsForPlan([for (final i in items) i.prescription], groups);
+  if (sets.isEmpty) return null;
+  return estimateDuration(sets,
+      defaultRest: settings.restSeconds,
+      exerciseChangeRest: settings.restBetweenExercises,
+      pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty);
+});
+
 /// "Estimated time ~55 min" for a workout day, before it is started.
 class DayEstimateLabel extends ConsumerWidget {
   const DayEstimateLabel({super.key, required this.dayId});
@@ -21,22 +42,8 @@ class DayEstimateLabel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(userSettingsProvider);
-    final items = ref.watch(dayPrescriptionsProvider(dayId)).value;
-    if (!settings.showEstimate || items == null || items.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final groups = {
-      for (final g in ref.watch(daySupersetGroupsProvider(dayId)).value ??
-          const <SupersetGroup>[])
-        g.id: g,
-    };
-    final sets =
-        estimateSetsForPlan([for (final i in items) i.prescription], groups);
-    final estimate = estimateDuration(sets,
-        defaultRest: settings.restSeconds,
-        exerciseChangeRest: settings.restBetweenExercises,
-        pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty);
+    final estimate = ref.watch(dayEstimateProvider(dayId));
+    if (estimate == null) return const SizedBox.shrink();
     return Text(
       'Estimated time ${formatEstimate(estimate, roundToMinutes: 5)}',
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(

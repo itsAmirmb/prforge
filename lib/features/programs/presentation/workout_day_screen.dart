@@ -129,14 +129,22 @@ class WorkoutDayScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    DayEstimateLabel(dayId: day.id),
+                    if ((items.value ?? const [])
+                        .any((i) => i.prescription.isEnabled))
+                      DayEstimateLabel(dayId: day.id)
+                    else
+                      Text('Enable at least one exercise to start',
+                          style: Theme.of(context).textTheme.bodyMedium),
                     const SizedBox(height: AppSpacing.sm),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
                         icon: const Icon(Icons.play_arrow),
                         label: const Text('Start workout'),
-                        onPressed: () => _start(context, ref),
+                        onPressed: (items.value ?? const [])
+                                .any((i) => i.prescription.isEnabled)
+                            ? () => _start(context, ref)
+                            : null,
                       ),
                     ),
                   ],

@@ -23,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'prforge'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,6 +40,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await m.addColumn(setLogs, setLogs.entryOrder);
+          }
+          if (from < 6) {
+            await m.addColumn(
+                exercisePrescriptions, exercisePrescriptions.isEnabled);
           }
         },
         beforeOpen: (details) async {

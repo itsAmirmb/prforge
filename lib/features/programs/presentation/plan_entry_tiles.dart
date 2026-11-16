@@ -57,6 +57,37 @@ Future<void> _confirmRemove(
   }
 }
 
+/// Title and subtitle of a plan row; a disabled exercise is dimmed and says so.
+Widget _dim(bool enabled, Widget child) =>
+    enabled ? child : Opacity(opacity: 0.55, child: child);
+
+String _subtitleOf(ExercisePrescription p) => p.isEnabled
+    ? prescriptionSummary(p)
+    : 'Skipped · ${prescriptionSummary(p)}';
+
+/// Switch that includes or skips an exercise when a workout is started.
+class _EnabledSwitch extends ConsumerWidget {
+  const _EnabledSwitch(this.item);
+
+  final PrescriptionWithExercise item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Tooltip(
+      message: item.prescription.isEnabled
+          ? 'Included in workouts'
+          : 'Skipped in workouts',
+      child: Switch(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        value: item.prescription.isEnabled,
+        onChanged: (on) => ref
+            .read(prescriptionRepositoryProvider)
+            .setEnabled(item.prescription.id, on),
+      ),
+    );
+  }
+}
+
 /// A single (non-superset) exercise of the day.
 class SinglePrescriptionTile extends ConsumerWidget {
   const SinglePrescriptionTile({
@@ -78,13 +109,17 @@ class SinglePrescriptionTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Card(
         child: ListTile(
-      title: Text(item.exercise.name,
-          style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(prescriptionSummary(item.prescription)),
+      title: _dim(
+          item.prescription.isEnabled,
+          Text(item.exercise.name,
+              style: Theme.of(context).textTheme.titleMedium)),
+      subtitle: _dim(item.prescription.isEnabled,
+          Text(_subtitleOf(item.prescription))),
       onTap: () => showPrescriptionForm(context, dayId: dayId, existing: item),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          _EnabledSwitch(item),
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'superset') {
@@ -193,11 +228,17 @@ class SupersetGroupCard extends ConsumerWidget {
           for (var i = 0; i < members.length; i++)
             ListTile(
               contentPadding: const EdgeInsets.only(left: 72, right: 4),
-              title: Text(members[i].exercise.name),
-              subtitle: Text(prescriptionSummary(members[i].prescription)),
+              title: _dim(members[i].prescription.isEnabled,
+                  Text(members[i].exercise.name)),
+              subtitle: _dim(members[i].prescription.isEnabled,
+                  Text(_subtitleOf(members[i].prescription))),
               onTap: () => showPrescriptionForm(context,
                   dayId: dayId, existing: members[i], lockedSets: group.rounds),
-              trailing: PopupMenuButton<String>(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _EnabledSwitch(members[i]),
+                  PopupMenuButton<String>(
                 onSelected: (v) {
                   final id = members[i].prescription.id;
                   switch (v) {
@@ -222,6 +263,8 @@ class SupersetGroupCard extends ConsumerWidget {
                       value: 'leave', child: Text('Remove from superset')),
                   const PopupMenuItem(
                       value: 'remove', child: Text('Remove from plan')),
+                ],
+              ),
                 ],
               ),
             ),

@@ -60,6 +60,10 @@ class ExercisePrescriptions extends Table {
   IntColumn get supersetOrder => integer().nullable()();
   IntColumn get restSeconds => integer().nullable()();
   TextColumn get notes => text().nullable()();
+
+  /// A disabled exercise stays in the plan (with all its settings) but is
+  /// skipped when a workout is started, until it is enabled again.
+  BoolColumn get isEnabled => boolean().withDefault(const Constant(true))();
 }
 
 // ───────── History side (what was ACTUALLY DONE) ─────────

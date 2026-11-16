@@ -63,7 +63,8 @@ class SessionRepository {
             ),
           );
       final prescriptions = await (_db.select(_db.exercisePrescriptions)
-            ..where((p) => p.workoutDayId.equals(dayId))
+            ..where((p) =>
+                p.workoutDayId.equals(dayId) & p.isEnabled.equals(true))
             ..orderBy([(p) => OrderingTerm.asc(p.orderIndex)]))
           .get();
       for (final p in prescriptions) {
