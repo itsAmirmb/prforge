@@ -4,17 +4,33 @@ import '../../../core/utils/spoken_numbers.dart';
 
 final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
-/// The weight used last time, said right after the exercise name: the number
-/// only, in the chosen language. Null without a weight.
-Utterance? buildLastWeight({
-  required double? weightKg,
+/// The weights used last time, said right after the exercise name, set by
+/// set and not added up: consecutive sets with the same weight are one group,
+/// "3 sets 5, 1 set 7 point 5" (no unit word). Sets without a weight are
+/// left out; null when nothing is left.
+Utterance? buildLastWeights({
+  required List<double?> setWeights,
   required bool persianAvailable,
   SpeechLanguage language = SpeechLanguage.english,
 }) {
-  if (weightKg == null || formatWeight(weightKg) == null) return null;
-  return language == SpeechLanguage.persian && persianAvailable
-      ? Utterance(persianWeight(weightKg), 'fa-IR')
-      : Utterance(englishWeight(weightKg), 'en-US');
+  final groups = <(double, int)>[];
+  for (final w in setWeights) {
+    if (w == null || formatWeight(w) == null) continue;
+    if (groups.isNotEmpty && groups.last.$1 == w) {
+      groups.last = (w, groups.last.$2 + 1);
+    } else {
+      groups.add((w, 1));
+    }
+  }
+  if (groups.isEmpty) return null;
+  final inPersian = language == SpeechLanguage.persian && persianAvailable;
+  final text = [
+    for (final (w, n) in groups)
+      inPersian
+          ? '${persianInt(n)} ست ${persianWeight(w)}'
+          : '$n ${n == 1 ? 'set' : 'sets'} ${englishWeight(w)}',
+  ].join(inPersian ? '، ' : ', ');
+  return Utterance(text, inPersian ? 'fa-IR' : 'en-US');
 }
 
 /// What to say when a rest is over, for the next set.

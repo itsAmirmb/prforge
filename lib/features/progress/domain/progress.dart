@@ -36,6 +36,7 @@ class SessionPoint {
     required this.volumeKg,
     required this.sets,
     required this.segments,
+    this.setWeights = const [],
     this.bestE1rm,
   });
 
@@ -55,6 +56,9 @@ class SessionPoint {
 
   /// Every segment in the order performed (the progression pattern).
   final List<Segment> segments;
+
+  /// The weight of each main set, in the order performed (null = no weight).
+  final List<double?> setWeights;
 
   /// Estimated one-rep max of the best set, null without a weighted set of
   /// 1-12 reps (see [estimatedOneRepMax]).
@@ -155,6 +159,7 @@ ExerciseProgress buildExerciseProgress(Iterable<LoggedSet> sets) {
       volumeKg: volume,
       sets: list.length,
       segments: segments,
+      setWeights: [for (final s in list) s.log.weightKg],
       bestE1rm: bestE1rm,
     ));
   }

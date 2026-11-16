@@ -82,32 +82,42 @@ void main() {
         const [Utterance('12 point 5 kilos, 10 reps', 'en-US')]);
   });
 
-  group('last weight', () {
-    test('number only, no unit word', () {
-      final u = buildLastWeight(weightKg: 62.5, persianAvailable: true)!;
-      expect(u.text, '62 point 5');
+  group('last weights', () {
+    test('grouped by consecutive equal weight, not added up', () {
+      final u = buildLastWeights(
+          setWeights: [5, 5, 5, 7.5], persianAvailable: true)!;
+      expect(u.text, '3 sets 5, 1 set 7 point 5');
       expect(u.language, 'en-US');
     });
 
+    test('the same weight again later is a new group', () {
+      final u = buildLastWeights(
+          setWeights: [5, 7.5, 5], persianAvailable: true)!;
+      expect(u.text, '1 set 5, 1 set 7 point 5, 1 set 5');
+    });
+
     test('in Persian when chosen and available', () {
-      final u = buildLastWeight(
-          weightKg: 60,
+      final u = buildLastWeights(
+          setWeights: [5, 5, 5, 7.5],
           persianAvailable: true,
           language: SpeechLanguage.persian)!;
       expect(u.language, 'fa-IR');
+      expect(u.text.startsWith('سه ست'), isTrue);
       expect(u.text.contains('کیلو'), isFalse);
     });
 
     test('falls back to English without a Persian voice; none without weight',
         () {
       expect(
-          buildLastWeight(
-                  weightKg: 60,
+          buildLastWeights(
+                  setWeights: [60],
                   persianAvailable: false,
                   language: SpeechLanguage.persian)!
               .language,
           'en-US');
-      expect(buildLastWeight(weightKg: null, persianAvailable: true), isNull);
+      expect(buildLastWeights(setWeights: [null, null], persianAvailable: true),
+          isNull);
+      expect(buildLastWeights(setWeights: [], persianAvailable: true), isNull);
     });
   });
 }

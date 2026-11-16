@@ -31,7 +31,7 @@ class WorkoutActions {
     return _introduced.add(exerciseId);
   }
 
-  /// The weight of the exercise's latest finished session, to say right after
+  /// The weights of the exercise's latest finished session, set by set, to say right after
   /// its name; null when it is not the first time, the setting is off, or
   /// there is no history.
   Future<Utterance?> _lastWeightFor(int sessionId, int exerciseId,
@@ -45,8 +45,8 @@ class WorkoutActions {
         .watchExercise(exerciseId)
         .first;
     if (progress.points.isEmpty) return null;
-    return buildLastWeight(
-      weightKg: progress.points.last.maxWeight,
+    return buildLastWeights(
+      setWeights: progress.points.last.setWeights,
       persianAvailable: persianAvailable,
       language: settings.speechLanguage,
     );
