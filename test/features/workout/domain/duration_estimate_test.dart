@@ -50,4 +50,16 @@ void main() {
     expect(formatEstimate(const Duration(minutes: 65)), '~1 h 05 min');
     expect(formatEstimate(const Duration(minutes: 60)), '~1 h');
   });
+
+  test('per exercise estimates add up to the whole workout', () {
+    EstimateSet set(int exercise, int prescription) => EstimateSet(
+        exerciseId: exercise, prescriptionId: prescription, reps: 10, setRest: 60);
+    final sets = [set(1, 11), set(1, 11), set(2, 22)];
+    final each = estimatePerPrescription(sets, defaultRest: 90);
+    final total = estimateDuration(sets, defaultRest: 90);
+    expect(each.keys, unorderedEquals([11, 22]));
+    expect(each[11]! + each[22]!, total);
+    // Exercise 1: two sets of 40 s work and the rest between them.
+    expect(each[11], const Duration(seconds: 40 + 60 + 40));
+  });
 }

@@ -19,6 +19,7 @@ int workSecondsFor(int? reps) => setupSeconds + (reps ?? assumedReps) * secondsP
 class EstimateSet {
   const EstimateSet({
     required this.exerciseId,
+    this.prescriptionId,
     this.supersetKey,
     this.round = 0,
     this.reps,
@@ -28,6 +29,9 @@ class EstimateSet {
   });
 
   final int exerciseId;
+
+  /// The plan entry this set comes from, to add the sets up per exercise.
+  final int? prescriptionId;
   final String? supersetKey;
   final int round;
   final int? reps;
@@ -90,6 +94,27 @@ Duration estimateDuration(
   return Duration(seconds: costs.fold(0, (a, b) => a + b));
 }
 
+/// Estimated time per plan entry (prescription id): the sets of that exercise
+/// with the rest before each, see [estimateSetSeconds]. Together they add up
+/// to [estimateDuration] of the whole day.
+Map<int, Duration> estimatePerPrescription(
+  List<EstimateSet> sets, {
+  required int defaultRest,
+  int exerciseChangeRest = 0,
+  PaceProfile pace = PaceProfile.empty,
+}) {
+  final costs = estimateSetSeconds(sets,
+      defaultRest: defaultRest,
+      exerciseChangeRest: exerciseChangeRest,
+      pace: pace);
+  final seconds = <int, int>{};
+  for (var i = 0; i < sets.length; i++) {
+    final id = sets[i].prescriptionId;
+    if (id != null) seconds[id] = (seconds[id] ?? 0) + costs[i];
+  }
+  return {for (final e in seconds.entries) e.key: Duration(seconds: e.value)};
+}
+
 /// Time left in a running workout: the sets still to do ([todo], in order).
 /// The next set is already under way: with a learned pace the time since the
 /// last finished set ([sinceLastSet]) is part of it; with the formula the rest
@@ -132,6 +157,7 @@ List<EstimateSet> estimateSetsForPlan(
   EstimateSet make(ExercisePrescription p, int i, {SupersetGroup? group}) =>
       EstimateSet(
         exerciseId: p.exerciseId,
+        prescriptionId: p.id,
         supersetKey:
             p.supersetGroupId == null ? null : 's${p.supersetGroupId}',
         round: i,

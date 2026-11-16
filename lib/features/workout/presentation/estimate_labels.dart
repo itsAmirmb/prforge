@@ -34,6 +34,25 @@ final dayEstimateProvider =
       pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty);
 });
 
+/// Estimated time of each enabled exercise of a day, by prescription id;
+/// empty when estimates are off.
+final dayExerciseEstimatesProvider =
+    Provider.autoDispose.family<Map<int, Duration>, int>((ref, dayId) {
+  final settings = ref.watch(userSettingsProvider);
+  final items = ref.watch(dayPrescriptionsProvider(dayId)).value;
+  if (!settings.showEstimate || items == null) return const {};
+  final groups = {
+    for (final g in ref.watch(daySupersetGroupsProvider(dayId)).value ??
+        const <SupersetGroup>[])
+      g.id: g,
+  };
+  return estimatePerPrescription(
+      estimateSetsForPlan([for (final i in items) i.prescription], groups),
+      defaultRest: settings.restSeconds,
+      exerciseChangeRest: settings.restBetweenExercises,
+      pace: ref.watch(paceProfileProvider).value ?? PaceProfile.empty);
+});
+
 /// "Estimated time ~55 min" for a workout day, before it is started.
 class DayEstimateLabel extends ConsumerWidget {
   const DayEstimateLabel({super.key, required this.dayId});

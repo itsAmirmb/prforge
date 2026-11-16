@@ -5,6 +5,8 @@ import '../../../app/theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/utils/format.dart';
+import '../../workout/domain/duration_estimate.dart';
+import '../../workout/presentation/estimate_labels.dart';
 import '../data/prescription_repository.dart';
 import '../domain/rep_scheme.dart';
 import 'prescription_form_sheet.dart';
@@ -61,8 +63,11 @@ Future<void> _confirmRemove(
 Widget _dim(bool enabled, Widget child) =>
     enabled ? child : Opacity(opacity: 0.55, child: child);
 
-String _subtitleOf(ExercisePrescription p) => p.isEnabled
-    ? prescriptionSummary(p)
+String _subtitleOf(ExercisePrescription p, Duration? estimate) => p.isEnabled
+    ? [
+        prescriptionSummary(p),
+        if (estimate != null) formatEstimate(estimate),
+      ].join(' · ')
     : 'Skipped · ${prescriptionSummary(p)}';
 
 /// Switch that includes or skips an exercise when a workout is started.
@@ -114,7 +119,8 @@ class SinglePrescriptionTile extends ConsumerWidget {
           Text(item.exercise.name,
               style: Theme.of(context).textTheme.titleMedium)),
       subtitle: _dim(item.prescription.isEnabled,
-          Text(_subtitleOf(item.prescription))),
+          Text(_subtitleOf(item.prescription,
+              ref.watch(dayExerciseEstimatesProvider(dayId))[item.prescription.id]))),
       onTap: () => showPrescriptionForm(context, dayId: dayId, existing: item),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -177,6 +183,7 @@ class SupersetGroupCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(supersetRepositoryProvider);
+    final estimates = ref.watch(dayExerciseEstimatesProvider(dayId));
 
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -231,7 +238,8 @@ class SupersetGroupCard extends ConsumerWidget {
               title: _dim(members[i].prescription.isEnabled,
                   Text(members[i].exercise.name)),
               subtitle: _dim(members[i].prescription.isEnabled,
-                  Text(_subtitleOf(members[i].prescription))),
+                  Text(_subtitleOf(members[i].prescription,
+                      estimates[members[i].prescription.id]))),
               onTap: () => showPrescriptionForm(context,
                   dayId: dayId, existing: members[i], lockedSets: group.rounds),
               trailing: Row(
