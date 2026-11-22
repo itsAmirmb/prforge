@@ -62,4 +62,18 @@ void main() {
     // Exercise 1: two sets of 40 s work and the rest between them.
     expect(each[11], const Duration(seconds: 40 + 60 + 40));
   });
+
+  test('non-stop leaves out the rest between sets, not after the last', () {
+    EstimateSet nonStop(int exercise) => EstimateSet(
+        exerciseId: exercise, reps: 10, setRest: 60, nonStop: true);
+    // 3 x 40 s of work, no rest between them.
+    expect(estimateDuration([for (var i = 0; i < 3; i++) nonStop(1)],
+            defaultRest: 90),
+        const Duration(seconds: 120));
+    // The change to the next exercise still gets its rest.
+    expect(
+        estimateDuration([nonStop(1), nonStop(1), single(2, rest: 60)],
+            defaultRest: 90, exerciseChangeRest: 100),
+        const Duration(seconds: 40 + 40 + 100 + 40));
+  });
 }

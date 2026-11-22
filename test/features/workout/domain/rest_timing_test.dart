@@ -98,4 +98,26 @@ void main() {
           120);
     });
   });
+
+  group('non-stop', () {
+    test('no rest while sets of the exercise remain', () {
+      expect(
+          restSecondsAfterSet(
+              isSuperset: false,
+              roundComplete: true,
+              setRest: 90,
+              nonStopSet: true),
+          isNull);
+    });
+
+    test('the rest after the last set is as usual', () {
+      expect(
+          restSecondsAfterSet(
+              isSuperset: false,
+              roundComplete: true,
+              setRest: 90,
+              nonStopSet: false),
+          90);
+    });
+  });
 }

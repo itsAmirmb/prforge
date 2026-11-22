@@ -71,6 +71,7 @@ class _PrescriptionFormSheetState extends ConsumerState<PrescriptionFormSheet> {
   late final _rest = TextEditingController(text: _p?.restSeconds?.toString());
   late final _notes = TextEditingController(text: _p?.notes);
   late int? _exerciseId = _p?.exerciseId;
+  late bool _nonStop = _p?.isNonStop ?? false;
   late SetKind _setType = _plannedSetTypes.containsKey(_p?.setType)
       ? _p!.setType
       : SetKind.normal;
@@ -120,6 +121,8 @@ class _PrescriptionFormSheetState extends ConsumerState<PrescriptionFormSheet> {
       setType: _setType,
       restSeconds: int.tryParse(_rest.text.trim()),
       notes: _notes.text,
+      // A superset member has the group's rests instead.
+      isNonStop: widget.lockedSets == null && _nonStop,
     );
     final repo = ref.read(prescriptionRepositoryProvider);
     final existing = _p;
@@ -239,6 +242,15 @@ class _PrescriptionFormSheetState extends ConsumerState<PrescriptionFormSheet> {
                     ),
                   ],
                 ),
+                if (widget.lockedSets == null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Non-stop'),
+                    subtitle: const Text(
+                        'No rest between the sets; the rest after the last set stays'),
+                    value: _nonStop,
+                    onChanged: (v) => setState(() => _nonStop = v),
+                  ),
                 DropdownButtonFormField<SetKind>(
                   initialValue: _setType,
                   decoration: const InputDecoration(labelText: 'Set type'),

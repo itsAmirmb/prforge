@@ -64,6 +64,11 @@ class ExercisePrescriptions extends Table {
   /// A disabled exercise stays in the plan (with all its settings) but is
   /// skipped when a workout is started, until it is enabled again.
   BoolColumn get isEnabled => boolean().withDefault(const Constant(true))();
+
+  /// Non-stop: no rest between the sets of this exercise (the rest after its
+  /// last set is as usual). Not used inside a superset, which has its own
+  /// rests.
+  BoolColumn get isNonStop => boolean().withDefault(const Constant(false))();
 }
 
 // ───────── History side (what was ACTUALLY DONE) ─────────

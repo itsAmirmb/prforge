@@ -405,7 +405,8 @@ class SessionRepository {
           setRest: prescription?.restSeconds,
           defaultRest: defaultRest,
           endsExercise: endsExercise,
-          exerciseChangeRest: exerciseChangeRest);
+          exerciseChangeRest: exerciseChangeRest,
+          nonStopSet: prescription?.isNonStop == true && sameBlockLeft);
     }
 
     // The key is 's{groupId}' (see startSession).

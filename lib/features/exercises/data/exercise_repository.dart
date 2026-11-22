@@ -53,6 +53,12 @@ class ExerciseRepository {
     );
   }
 
+  /// Sets (or, with empty text, clears) the exercise's own note.
+  Future<void> setNotes(int id, String? notes) async {
+    await (_db.update(_db.exercises)..where((e) => e.id.equals(id)))
+        .write(ExercisesCompanion(notes: Value(_clean(notes))));
+  }
+
   Future<void> setArchived(int id, bool archived) async {
     await (_db.update(_db.exercises)..where((e) => e.id.equals(id)))
         .write(ExercisesCompanion(isArchived: Value(archived)));

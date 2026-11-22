@@ -15,6 +15,7 @@ class PrescriptionDraft {
     this.setType = SetKind.normal,
     this.restSeconds,
     this.notes,
+    this.isNonStop = false,
   });
 
   final int exerciseId;
@@ -29,6 +30,9 @@ class PrescriptionDraft {
   final SetKind setType;
   final int? restSeconds;
   final String? notes;
+
+  /// No rest between the sets of this exercise.
+  final bool isNonStop;
 
   void validate() {
     if (targetSets < 1) {
@@ -99,6 +103,7 @@ class PrescriptionRepository {
             setType: Value(draft.setType),
             restSeconds: Value(draft.restSeconds),
             notes: Value(_clean(draft.notes)),
+            isNonStop: Value(draft.isNonStop),
           ),
         );
   }
@@ -116,6 +121,7 @@ class PrescriptionRepository {
         setType: Value(draft.setType),
         restSeconds: Value(draft.restSeconds),
         notes: Value(_clean(draft.notes)),
+        isNonStop: Value(draft.isNonStop),
       ),
     );
   }

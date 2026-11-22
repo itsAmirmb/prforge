@@ -71,6 +71,7 @@ class Overview {
     required this.volumeKg,
     required this.records,
     required this.weeks,
+    required this.currentWeek,
     required this.trends,
     required this.strengthChange,
     required this.strengthExercises,
@@ -87,6 +88,16 @@ class Overview {
   /// week shows as zero).
   final List<WeekLoad> weeks;
 
+  /// First day of the week that is still going on.
+  final DateTime currentWeek;
+
+  /// [weeks] without the week in progress: it is only partly done, so on a
+  /// chart or in an average it would look like a drop.
+  List<WeekLoad> get completedWeeks => [
+        for (final w in weeks)
+          if (w.start != currentWeek) w,
+      ];
+
   /// Biggest gain first; exercises with only one session last.
   final List<ExerciseTrend> trends;
 
@@ -96,11 +107,17 @@ class Overview {
   final double? strengthChange;
   final int strengthExercises;
 
-  double get workoutsPerWeek =>
-      weeks.isEmpty ? 0 : workouts / weeks.length;
+  /// Average over the finished weeks (all of them if none has finished).
+  double get workoutsPerWeek {
+    final done = completedWeeks;
+    final used = done.isEmpty ? weeks : done;
+    if (used.isEmpty) return 0;
+    return used.fold<int>(0, (n, w) => n + w.workouts) / used.length;
+  }
 
+  /// Finished weeks only; empty while the first week is still going on.
   List<ChartPoint> weeklySeries(LoadMetric m) => [
-        for (final w in weeks)
+        for (final w in completedWeeks)
           ChartPoint(date: w.start, value: w.valueOf(m), isBest: false),
       ];
 }
@@ -193,6 +210,7 @@ Overview buildOverview(
     volumeKg: volume,
     records: records,
     weeks: weeks,
+    currentWeek: startOfWeek(now, firstWeekday),
     trends: trends,
     strengthChange: percents.isEmpty
         ? null

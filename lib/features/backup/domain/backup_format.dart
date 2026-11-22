@@ -126,9 +126,12 @@ BackupContents decodeBackup(String text, {required int maxSchemaVersion}) {
     programs: read('programs', Program.fromJson),
     workoutDays: read('workoutDays', WorkoutDay.fromJson),
     supersetGroups: read('supersetGroups', SupersetGroup.fromJson),
-    // Older backups have no "isEnabled": every exercise was enabled.
-    exercisePrescriptions: read('exercisePrescriptions',
-        (json) => ExercisePrescription.fromJson({'isEnabled': true, ...json})),
+    // Older backups have no "isEnabled" (every exercise was enabled) or
+    // "isNonStop" (none was).
+    exercisePrescriptions: read(
+        'exercisePrescriptions',
+        (json) => ExercisePrescription.fromJson(
+            {'isEnabled': true, 'isNonStop': false, ...json})),
     workoutSessions: read('workoutSessions', WorkoutSession.fromJson),
     setLogs: read('setLogs', SetLog.fromJson),
     miniSetLogs: read('miniSetLogs', MiniSetLog.fromJson),

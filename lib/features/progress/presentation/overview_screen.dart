@@ -103,12 +103,22 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                ProgressChart(
-                    series: o.weeklySeries(_load),
-                    unit: _load.unit,
-                    calendar: calendar),
+                if (o.weeklySeries(_load).isEmpty)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                    child: Center(
+                        child: Text('The chart starts once a week is over.',
+                            style: Theme.of(context).textTheme.bodyMedium)),
+                  )
+                else
+                  ProgressChart(
+                      series: o.weeklySeries(_load),
+                      unit: _load.unit,
+                      calendar: calendar),
                 const SizedBox(height: AppSpacing.xs),
-                Text('Each point is a calendar week; a week without training '
+                Text('Each point is a finished calendar week (this week is '
+                    'left out until it is over); a week without training '
                     'shows as zero.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),

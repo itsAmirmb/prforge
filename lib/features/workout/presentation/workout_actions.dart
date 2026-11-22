@@ -31,15 +31,70 @@ class WorkoutActions {
     return _introduced.add(exerciseId);
   }
 
+  bool _wasIntroduced(int sessionId, int exerciseId) =>
+      _introducedSession == sessionId && _introduced.contains(exerciseId);
+
+  /// Entering a superset: "Superset, A <last weights> and B <last weights>".
+  /// Empty when no member name can be spoken.
+  Future<List<Utterance>> _supersetIntro({
+    required int sessionId,
+    required List<SetLog> ordered,
+    required String supersetKey,
+    required Map<int, String> names,
+    required bool persianAvailable,
+  }) async {
+    final ids = <int>[];
+    for (final s in ordered) {
+      if (s.supersetKey == supersetKey && !ids.contains(s.exerciseId)) {
+        ids.add(s.exerciseId);
+      }
+    }
+    final inPersian =
+        _ref.read(userSettingsProvider).speechLanguage ==
+                SpeechLanguage.persian &&
+            persianAvailable;
+    final result = <Utterance>[];
+    for (final id in ids) {
+      final name = names[id];
+      if (name == null) continue;
+      final spoken = buildAnnouncement(
+        exerciseName: name,
+        exerciseChanged: true,
+        weightKg: null,
+        reps: null,
+        sayName: true,
+        sayWeight: false,
+        sayReps: false,
+        persianAvailable: persianAvailable,
+      );
+      if (spoken.isEmpty) continue;
+      if (result.isNotEmpty) {
+        result.add(inPersian
+            ? const Utterance('و', 'fa-IR')
+            : const Utterance('and', 'en-US'));
+      }
+      result.addAll(spoken);
+      final last = await _lastWeightFor(sessionId, id,
+          persianAvailable: persianAvailable);
+      if (last != null) result.add(last);
+    }
+    if (result.isEmpty) return result;
+    return [
+      inPersian
+          ? const Utterance('سوپر ست', 'fa-IR')
+          : const Utterance('Superset', 'en-US'),
+      ...result,
+    ];
+  }
+
   /// The weights of the exercise's latest finished session, set by set, to say right after
   /// its name; null when it is not the first time, the setting is off, or
   /// there is no history.
   Future<Utterance?> _lastWeightFor(int sessionId, int exerciseId,
       {required bool persianAvailable}) async {
     final settings = _ref.read(userSettingsProvider);
-    if (!settings.speakLastWeight || !_firstEntry(sessionId, exerciseId)) {
-      return null;
-    }
+    final first = _firstEntry(sessionId, exerciseId);
+    if (!settings.speakLastWeight || !first) return null;
     final progress = await _ref
         .read(progressRepositoryProvider)
         .watchExercise(exerciseId)
@@ -93,16 +148,24 @@ class WorkoutActions {
     if (done.supersetKey != null && next.supersetKey == done.supersetKey) {
       return;
     }
-    final name = [
+    final names = {
       for (final e in entries)
-        for (final b in e.blocks)
-          if (b.exercise.id == next.exerciseId) b.exercise.name,
-    ].firstOrNull;
+        for (final b in e.blocks) b.exercise.id: b.exercise.name,
+    };
+    final name = names[next.exerciseId];
     if (name == null) return;
 
     final speech = _ref.read(speechServiceProvider);
     final persianAvailable = await speech.persianAvailable;
-    final utterances = buildAnnouncement(
+    final key = next.supersetKey;
+    final utterances = key != null
+        ? await _supersetIntro(
+            sessionId: done.sessionId,
+            ordered: ordered,
+            supersetKey: key,
+            names: names,
+            persianAvailable: persianAvailable)
+        : buildAnnouncement(
       exerciseName: name,
       exerciseChanged: true,
       weightKg: null,
@@ -112,11 +175,12 @@ class WorkoutActions {
       sayReps: false,
       persianAvailable: persianAvailable,
     );
-    if (utterances.isNotEmpty) {
+    if (key == null && utterances.isNotEmpty) {
       final last = await _lastWeightFor(done.sessionId, next.exerciseId,
           persianAvailable: persianAvailable);
       if (last != null) utterances.add(last);
     }
+    if (utterances.isEmpty) return;
     // Let the tick / headset beep finish first.
     if (settings.sound) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -178,11 +242,11 @@ class WorkoutActions {
         if (p == null || t.isAfter(p)) previous = s;
       }
     }
-    final name = [
+    final names = {
       for (final e in entries)
-        for (final b in e.blocks)
-          if (b.exercise.id == next.exerciseId) b.exercise.name,
-    ].firstOrNull;
+        for (final b in e.blocks) b.exercise.id: b.exercise.name,
+    };
+    final name = names[next.exerciseId];
     if (name == null) return;
 
     final speech = _ref.read(speechServiceProvider);
@@ -192,9 +256,25 @@ class WorkoutActions {
         : false;
     final changed =
         previous == null || previous.exerciseId != next.exerciseId;
+    // Entering a superset (not yet announced after the set): say "Superset"
+    // and all its exercises with their last weights, then the first set.
+    final key = next.supersetKey;
+    final enteringSuperset = changed &&
+        key != null &&
+        previous?.supersetKey != key &&
+        settings.speakExerciseName &&
+        !_wasIntroduced(session.id, next.exerciseId);
+    final intro = enteringSuperset
+        ? await _supersetIntro(
+            sessionId: session.id,
+            ordered: ordered,
+            supersetKey: key!,
+            names: names,
+            persianAvailable: persianAvailable)
+        : const <Utterance>[];
     final utterances = buildAnnouncement(
       exerciseName: name,
-      exerciseChanged: changed,
+      exerciseChanged: changed && intro.isEmpty,
       weightKg: next.weightKg,
       reps: next.reps,
       sayName: settings.speakExerciseName,
@@ -215,7 +295,9 @@ class WorkoutActions {
           sayReps: false,
           persianAvailable: persianAvailable,
         ).isNotEmpty;
-    if (nameSpoken) {
+    if (intro.isNotEmpty) {
+      utterances.insertAll(0, intro);
+    } else if (nameSpoken) {
       final last = await _lastWeightFor(session.id, next.exerciseId,
           persianAvailable: persianAvailable);
       if (last != null) utterances.insert(1, last);

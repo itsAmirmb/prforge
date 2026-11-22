@@ -56,7 +56,10 @@ void main() {
     });
     expect([for (final w in o.weeks) w.workouts], [1, 0, 0, 1, 0]);
     expect(o.weeks.last.start, DateTime(2026, 2, 2));
-    expect(o.workoutsPerWeek, closeTo(0.4, 0.0001));
+    // The week in progress is left out of the chart and the average.
+    expect(o.completedWeeks.length, 4);
+    expect(o.weeklySeries(LoadMetric.workouts).length, 4);
+    expect(o.workoutsPerWeek, closeTo(0.5, 0.0001));
   });
 
   test('strength: each exercise counts the same, whatever its weight', () {

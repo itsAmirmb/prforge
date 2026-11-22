@@ -21,6 +21,7 @@ int? restSecondsAfterSet({
   int defaultRest = defaultRestSeconds,
   bool endsExercise = false,
   int exerciseChangeRest = 0,
+  bool nonStopSet = false,
 }) {
   int? resolve(List<int?> candidates) {
     for (final c in candidates) {
@@ -30,6 +31,8 @@ int? restSecondsAfterSet({
   }
 
   if (!isSuperset) {
+    // Non-stop: straight on to the next set of this exercise.
+    if (nonStopSet) return null;
     if (endsExercise && exerciseChangeRest > 0) return exerciseChangeRest;
     return resolve([setRest]);
   }

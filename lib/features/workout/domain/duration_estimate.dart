@@ -26,6 +26,7 @@ class EstimateSet {
     this.setRest,
     this.betweenRest,
     this.afterRoundRest,
+    this.nonStop = false,
   });
 
   final int exerciseId;
@@ -38,6 +39,9 @@ class EstimateSet {
   final int? setRest;
   final int? betweenRest;
   final int? afterRoundRest;
+
+  /// No rest between the sets of this exercise.
+  final bool nonStop;
 }
 
 /// Seconds each of [sets] is expected to take, rest before it included.
@@ -74,6 +78,7 @@ List<int> estimateSetSeconds(
           defaultRest: defaultRest,
           endsExercise: !sameBlockLeft,
           exerciseChangeRest: exerciseChangeRest,
+          nonStopSet: s.nonStop && sameBlockLeft,
         ) ??
         0;
   }
@@ -166,6 +171,7 @@ List<EstimateSet> estimateSetsForPlan(
         setRest: p.restSeconds,
         betweenRest: group?.restBetweenSeconds,
         afterRoundRest: group?.restAfterRoundSeconds,
+        nonStop: p.isNonStop,
       );
 
   final result = <EstimateSet>[];
@@ -213,6 +219,7 @@ List<EstimateSet> estimateSetsForSession(
             setRest: prescriptions[s.prescriptionId]?.restSeconds,
             betweenRest: group?.restBetweenSeconds,
             afterRoundRest: group?.restAfterRoundSeconds,
+            nonStop: prescriptions[s.prescriptionId]?.isNonStop ?? false,
           );
         }(),
   ];
