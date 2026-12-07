@@ -15,6 +15,11 @@ class Exercises extends Table {
   TextColumn get notes => text().nullable()();
   BoolColumn get isBodyweight => boolean().withDefault(const Constant(false))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+
+  /// Whether this exercise counts in the Progress tab (volume, sets, records,
+  /// strength and trends). History is never deleted: turning it off only hides
+  /// the exercise from the overall numbers, and turning it back on restores it.
+  BoolColumn get isTracked => boolean().withDefault(const Constant(true))();
 }
 
 class Programs extends Table {

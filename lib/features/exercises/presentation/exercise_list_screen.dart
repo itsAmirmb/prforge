@@ -74,6 +74,7 @@ class _ExerciseListScreenState extends ConsumerState<ExerciseListScreen> {
                 if (e.category != null) e.category!,
                 if (e.equipment != null) e.equipment!,
                 if (e.isBodyweight) 'Bodyweight',
+                if (!e.isTracked) 'Not counted in progress',
               ].join(' · ');
               return Card(
                   child: ListTile(

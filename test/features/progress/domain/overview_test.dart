@@ -22,18 +22,26 @@ SessionPoint point(int session, int day,
       bestE1rm: estimatedOneRepMax(weight, reps),
     );
 
-Exercise exercise(int id, String name) =>
-    Exercise(id: id, name: name, isBodyweight: false, isArchived: false);
+Exercise exercise(int id, String name, {bool tracked = true}) => Exercise(
+    id: id,
+    name: name,
+    isBodyweight: false,
+    isArchived: false,
+    isTracked: tracked);
 
 Overview overview(Map<int, List<SessionPoint>> points,
-        {ChartRange range = ChartRange.all}) =>
+        {ChartRange range = ChartRange.all,
+        Set<int> untracked = const {}}) =>
     buildOverview(
       AllProgress(
         byExercise: {
           for (final e in points.entries)
             e.key: ExerciseProgress(points: e.value, records: const []),
         },
-        exercises: {for (final k in points.keys) k: exercise(k, 'Ex $k')},
+        exercises: {
+          for (final k in points.keys)
+            k: exercise(k, 'Ex $k', tracked: !untracked.contains(k)),
+        },
       ),
       range: range,
       now: now,
@@ -48,6 +56,27 @@ void main() {
     });
     expect(o.workouts, 2);
     expect(o.sets, 12);
+  });
+
+  test('a workout counts once even when every exercise is left out', () {
+    final o = overview({
+      1: [point(1, 0), point(2, 7)],
+      2: [point(3, 14)],
+    }, untracked: {2});
+    // Session 3 only has the left-out exercise, but it is still a workout.
+    expect(o.workouts, 3);
+    expect(o.sets, 6); // only exercise 1
+    expect(o.volumeKg, 60 * 10 * 3 * 2);
+  });
+
+  test('left-out exercises are not in trends, records or strength', () {
+    final o = overview({
+      1: [point(1, 0), point(2, 7, weight: 66)],
+      2: [point(1, 0), point(2, 7, weight: 200)],
+    }, untracked: {2});
+    expect([for (final t in o.trends) t.exercise.id], [1]);
+    expect(o.strengthExercises, 1);
+    expect(o.records, 1);
   });
 
   test('weeks are filled in, a missed week is zero', () {

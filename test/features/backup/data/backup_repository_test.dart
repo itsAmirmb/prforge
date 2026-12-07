@@ -159,6 +159,24 @@ void main() {
     expect({for (final r in rows) r.key: r.value}, {'restSeconds': '120'});
   });
 
+  test('an old backup without isTracked counts every exercise', () async {
+    await seed(db);
+    final root = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
+    root['schemaVersion'] = 7;
+    for (final row
+        in (root['tables'] as Map<String, dynamic>)['exercises'] as List) {
+      (row as Map<String, dynamic>).remove('isTracked');
+    }
+
+    final other = AppDatabase(NativeDatabase.memory());
+    addTearDown(other.close);
+    await BackupRepository(other).restoreJson(jsonEncode(root));
+
+    final exercises = await other.select(other.exercises).get();
+    expect(exercises, hasLength(3));
+    expect(exercises.every((e) => e.isTracked), isTrue);
+  });
+
   test('an old backup without settings keeps the current settings', () async {
     final root = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
     (root['tables'] as Map<String, dynamic>).remove('settingEntries');

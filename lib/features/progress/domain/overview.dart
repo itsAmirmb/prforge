@@ -81,7 +81,7 @@ class Overview {
   final int sets;
   final double volumeKg;
 
-  /// New bests over all exercises in the period.
+  /// New bests in the period, over the exercises that count in progress.
   final int records;
 
   /// Oldest first, every week from the first workout to this one (a missed
@@ -101,9 +101,10 @@ class Overview {
   /// Biggest gain first; exercises with only one session last.
   final List<ExerciseTrend> trends;
 
-  /// Average % change of the estimated 1RM over the exercises that have one
-  /// (each exercise counts the same, whatever its weights). Null without any
-  /// exercise that has two sessions in the period.
+  /// Average % change of the estimated 1RM over the exercises that count in
+  /// progress and have one (each exercise counts the same, whatever its
+  /// weights). Null without any such exercise that has two sessions in the
+  /// period.
   final double? strengthChange;
   final int strengthExercises;
 
@@ -133,15 +134,22 @@ Overview buildOverview(
   final from = days == null ? null : now.subtract(Duration(days: days));
   bool inRange(DateTime d) => from == null || !d.isBefore(from);
 
-  // One entry per finished workout: its start, sets and volume over all
-  // exercises.
-  final sessions = <int, ({DateTime date, int sets, double volume})>{};
-  for (final progress in all.byExercise.values) {
-    for (final p in progress.points) {
+  // One date per finished workout, taken from every exercise: a workout counts
+  // even when all of its exercises are left out of progress.
+  final sessionDates = <int, DateTime>{};
+  // Sets and volume, only from the exercises that count in progress.
+  final sessions = <int, ({int sets, double volume})>{};
+  for (final entry in all.byExercise.entries) {
+    final tracked = all.exercises[entry.key]?.isTracked ?? true;
+    for (final p in entry.value.points) {
       if (!inRange(p.date)) continue;
+      final date = sessionDates[p.sessionId];
+      if (date == null || p.date.isBefore(date)) {
+        sessionDates[p.sessionId] = p.date;
+      }
+      if (!tracked) continue;
       final s = sessions[p.sessionId];
       sessions[p.sessionId] = (
-        date: s == null || p.date.isBefore(s.date) ? p.date : s.date,
         sets: (s?.sets ?? 0) + p.sets,
         volume: (s?.volume ?? 0) + p.volumeKg,
       );
@@ -151,12 +159,15 @@ Overview buildOverview(
   final byWeek = <DateTime, (double, int, int)>{};
   var sets = 0;
   var volume = 0.0;
-  for (final s in sessions.values) {
-    sets += s.sets;
-    volume += s.volume;
-    final w = startOfWeek(s.date, firstWeekday);
+  for (final entry in sessionDates.entries) {
+    final s = sessions[entry.key];
+    final weekVolume = s?.volume ?? 0;
+    final weekSets = s?.sets ?? 0;
+    sets += weekSets;
+    volume += weekVolume;
+    final w = startOfWeek(entry.value, firstWeekday);
     final c = byWeek[w] ?? (0.0, 0, 0);
-    byWeek[w] = (c.$1 + s.volume, c.$2 + s.sets, c.$3 + 1);
+    byWeek[w] = (c.$1 + weekVolume, c.$2 + weekSets, c.$3 + 1);
   }
   final weeks = <WeekLoad>[];
   if (byWeek.isNotEmpty) {
@@ -174,7 +185,7 @@ Overview buildOverview(
   for (final entry in all.byExercise.entries) {
     final exercise = all.exercises[entry.key];
     final points = entry.value.points;
-    if (exercise == null || points.isEmpty) continue;
+    if (exercise == null || !exercise.isTracked || points.isEmpty) continue;
     final metric = points.any((p) => p.bestE1rm != null)
         ? ProgressMetric.e1rm
         : ProgressMetric.reps;
@@ -205,7 +216,7 @@ Overview buildOverview(
   });
 
   return Overview(
-    workouts: sessions.length,
+    workouts: sessionDates.length,
     sets: sets,
     volumeKg: volume,
     records: records,

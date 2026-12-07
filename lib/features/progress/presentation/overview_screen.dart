@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/utils/date_format.dart';
-import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../exercises/presentation/exercise_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../domain/overview.dart';
 import '../domain/plateau.dart';
@@ -84,7 +84,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       _Tile(
                           label: 'New bests',
                           value: '${o.records}',
-                          note: 'all exercises'),
+                          note: 'counted exercises'),
                     ],
                   ),
                 ),
@@ -124,14 +124,28 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: AppSpacing.lg),
                 Text('Exercises', style: Theme.of(context).textTheme.titleMedium),
-                for (final t in o.trends)
-                  _TrendRow(
-                    trend: t,
-                    stalled: detectPlateau(
-                            all.byExercise[t.exercise.id]!.points,
-                            now: now) !=
-                        null,
-                  ),
+                if (o.trends.isEmpty)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Text(
+                        all.exercises.values.any((e) => e.isTracked)
+                            ? 'No exercises in the ${_range.description}.'
+                            : 'No exercises are counted in progress. Turn '
+                                'counting on in an exercise\'s settings.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant)),
+                  )
+                else
+                  for (final t in o.trends)
+                    _TrendRow(
+                      trend: t,
+                      stalled: detectPlateau(
+                              all.byExercise[t.exercise.id]!.points,
+                              now: now) !=
+                          null,
+                    ),
               ],
             ],
           );
@@ -227,14 +241,31 @@ class _Tile extends StatelessWidget {
   }
 }
 
-class _TrendRow extends StatelessWidget {
+class _TrendRow extends ConsumerWidget {
   const _TrendRow({required this.trend, required this.stalled});
 
   final ExerciseTrend trend;
   final bool stalled;
 
+  Future<void> _untrack(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(exerciseRepositoryProvider);
+    // Captured before the write: the row disappears as soon as the progress
+    // stream refreshes, but the SnackBar (with Undo) must still show.
+    final messenger = ScaffoldMessenger.of(context);
+    await repo.setTracked(trend.exercise.id, false);
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text('"${trend.exercise.name}" is not counted in progress'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => repo.setTracked(trend.exercise.id, true),
+        ),
+      ));
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = trend.change;
@@ -251,11 +282,15 @@ class _TrendRow extends StatelessWidget {
           '${trend.records} new best${trend.records == 1 ? '' : 's'}',
         if (stalled) 'stalled',
       ].join(' · ')),
-      trailing: c == null
-          ? Text('—',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant))
-          : Column(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (c == null)
+            Text('—',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant))
+          else
+            Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -282,6 +317,17 @@ class _TrendRow extends StatelessWidget {
                         ?.copyWith(color: scheme.onSurfaceVariant)),
               ],
             ),
+          PopupMenuButton<String>(
+            tooltip: 'Progress options',
+            onSelected: (_) => _untrack(context, ref),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                  value: 'untrack',
+                  child: Text("Don't count in progress")),
+            ],
+          ),
+        ],
+      ),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => ExerciseProgressScreen(exercise: trend.exercise))),
     );

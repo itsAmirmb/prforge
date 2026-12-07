@@ -22,6 +22,7 @@ class ExerciseRepository {
     String? equipment,
     String? notes,
     bool isBodyweight = false,
+    bool isTracked = true,
   }) {
     return _db.into(_db.exercises).insert(
           ExercisesCompanion.insert(
@@ -30,6 +31,7 @@ class ExerciseRepository {
             equipment: Value(_clean(equipment)),
             notes: Value(_clean(notes)),
             isBodyweight: Value(isBodyweight),
+            isTracked: Value(isTracked),
           ),
         );
   }
@@ -41,6 +43,7 @@ class ExerciseRepository {
     String? equipment,
     String? notes,
     required bool isBodyweight,
+    required bool isTracked,
   }) async {
     await (_db.update(_db.exercises)..where((e) => e.id.equals(id))).write(
       ExercisesCompanion(
@@ -49,6 +52,7 @@ class ExerciseRepository {
         equipment: Value(_clean(equipment)),
         notes: Value(_clean(notes)),
         isBodyweight: Value(isBodyweight),
+        isTracked: Value(isTracked),
       ),
     );
   }
@@ -62,6 +66,13 @@ class ExerciseRepository {
   Future<void> setArchived(int id, bool archived) async {
     await (_db.update(_db.exercises)..where((e) => e.id.equals(id)))
         .write(ExercisesCompanion(isArchived: Value(archived)));
+  }
+
+  /// Counts (or stops counting) the exercise in the overall progress. History
+  /// is kept either way.
+  Future<void> setTracked(int id, bool tracked) async {
+    await (_db.update(_db.exercises)..where((e) => e.id.equals(id)))
+        .write(ExercisesCompanion(isTracked: Value(tracked)));
   }
 
   static String _requireName(String name) {

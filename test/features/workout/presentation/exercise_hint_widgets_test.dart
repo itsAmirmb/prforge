@@ -17,7 +17,8 @@ Exercise exercise({String? notes}) => Exercise(
     equipment: null,
     notes: notes,
     isBodyweight: false,
-    isArchived: false);
+    isArchived: false,
+    isTracked: true);
 
 LoggedSet logged(int session, double weight, int reps) => LoggedSet(
       sessionId: session,

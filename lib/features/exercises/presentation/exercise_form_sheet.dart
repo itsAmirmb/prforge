@@ -31,6 +31,7 @@ class _ExerciseFormSheetState extends ConsumerState<ExerciseFormSheet> {
       TextEditingController(text: widget.exercise?.equipment);
   late final _notes = TextEditingController(text: widget.exercise?.notes);
   late bool _isBodyweight = widget.exercise?.isBodyweight ?? false;
+  late bool _isTracked = widget.exercise?.isTracked ?? true;
 
   @override
   void dispose() {
@@ -52,6 +53,7 @@ class _ExerciseFormSheetState extends ConsumerState<ExerciseFormSheet> {
         equipment: _equipment.text,
         notes: _notes.text,
         isBodyweight: _isBodyweight,
+        isTracked: _isTracked,
       );
     } else {
       await repo.update(
@@ -61,6 +63,7 @@ class _ExerciseFormSheetState extends ConsumerState<ExerciseFormSheet> {
         equipment: _equipment.text,
         notes: _notes.text,
         isBodyweight: _isBodyweight,
+        isTracked: _isTracked,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -108,6 +111,15 @@ class _ExerciseFormSheetState extends ConsumerState<ExerciseFormSheet> {
                 title: const Text('Bodyweight exercise'),
                 value: _isBodyweight,
                 onChanged: (v) => setState(() => _isBodyweight = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Count in overall progress'),
+                subtitle: const Text(
+                    'Volume, sets, records, strength and trends on the '
+                    'Progress tab. Your history is kept either way.'),
+                value: _isTracked,
+                onChanged: (v) => setState(() => _isTracked = v),
               ),
               const SizedBox(height: 8),
               SizedBox(

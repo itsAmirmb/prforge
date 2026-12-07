@@ -122,7 +122,9 @@ BackupContents decodeBackup(String text, {required int maxSchemaVersion}) {
   final hasSettings = tables['settingEntries'] != null;
 
   return BackupContents(
-    exercises: read('exercises', Exercise.fromJson),
+    // Older backups have no "isTracked" (every exercise counted).
+    exercises: read('exercises',
+        (json) => Exercise.fromJson({'isTracked': true, ...json})),
     programs: read('programs', Program.fromJson),
     workoutDays: read('workoutDays', WorkoutDay.fromJson),
     supersetGroups: read('supersetGroups', SupersetGroup.fromJson),

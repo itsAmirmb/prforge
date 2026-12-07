@@ -6,6 +6,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../exercises/presentation/exercise_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../domain/progress.dart';
 import '../domain/progress_chart.dart';
@@ -44,6 +45,7 @@ class _ExerciseProgressScreenState
                 message: 'No finished sets for this exercise yet.');
           }
           return _Content(
+            exercise: widget.exercise,
             progress: progress,
             metric: _metric,
             range: _range,
@@ -58,6 +60,7 @@ class _ExerciseProgressScreenState
 
 class _Content extends ConsumerWidget {
   const _Content({
+    required this.exercise,
     required this.progress,
     required this.metric,
     required this.range,
@@ -65,6 +68,7 @@ class _Content extends ConsumerWidget {
     required this.onRange,
   });
 
+  final Exercise exercise;
   final ExerciseProgress progress;
   final ProgressMetric metric;
   final ChartRange range;
@@ -83,6 +87,7 @@ class _Content extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xl),
       children: [
+        _TrackedBanner(exercise: exercise),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,6 +148,53 @@ class _Content extends ConsumerWidget {
             previous: i + 1 < recent.length ? recent[i + 1] : null,
           ),
       ],
+    );
+  }
+}
+
+/// Shown when the exercise is left out of the overall Progress numbers, with
+/// a way to put it back.
+class _TrackedBanner extends ConsumerStatefulWidget {
+  const _TrackedBanner({required this.exercise});
+
+  final Exercise exercise;
+
+  @override
+  ConsumerState<_TrackedBanner> createState() => _TrackedBannerState();
+}
+
+class _TrackedBannerState extends ConsumerState<_TrackedBanner> {
+  late bool _tracked = widget.exercise.isTracked;
+
+  Future<void> _count() async {
+    setState(() => _tracked = true);
+    await ref
+        .read(exerciseRepositoryProvider)
+        .setTracked(widget.exercise.id, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_tracked) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md, AppSpacing.xs, AppSpacing.sm, AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.visibility_off_outlined,
+              size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.sm),
+          const Expanded(child: Text('Not counted in the overall progress.')),
+          TextButton(onPressed: _count, child: const Text('Count it')),
+        ],
+      ),
     );
   }
 }

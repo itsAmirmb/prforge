@@ -39,8 +39,11 @@ class ProgressRepository {
   Stream<AllProgress> watchAll() {
     final l = _db.setLogs;
     final s = _db.workoutSessions;
+    final e = _db.exercises;
     final query = _db.select(l).join([
       innerJoin(s, s.id.equalsExp(l.sessionId)),
+      // Joined so that changing isTracked (count in progress) refreshes the tab.
+      innerJoin(e, e.id.equalsExp(l.exerciseId)),
     ])
       ..where(l.isCompleted.equals(true) &
           s.status.equalsValue(SessionStatus.completed));
@@ -55,8 +58,10 @@ class ProgressRepository {
         minis.putIfAbsent(mini.setLogId, () => <MiniSetLog>[]).add(mini);
       }
       final grouped = <int, List<LoggedSet>>{};
+      final exercises = <int, Exercise>{};
       for (final r in rows) {
         final log = r.readTable(l);
+        exercises[log.exerciseId] = r.readTable(e);
         grouped.putIfAbsent(log.exerciseId, () => <LoggedSet>[]).add(LoggedSet(
               sessionId: r.readTable(s).id,
               startedAt: r.readTable(s).startedAt,
@@ -64,9 +69,6 @@ class ProgressRepository {
               miniSets: minis[log.id] ?? const <MiniSetLog>[],
             ));
       }
-      final exercises = {
-        for (final e in await _db.select(_db.exercises).get()) e.id: e,
-      };
       return AllProgress(
         byExercise: {
           for (final e in grouped.entries) e.key: buildExerciseProgress(e.value),

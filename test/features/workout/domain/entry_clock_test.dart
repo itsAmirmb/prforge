@@ -13,7 +13,8 @@ Exercise ex(int id) => Exercise(
     equipment: null,
     notes: null,
     isBodyweight: false,
-    isArchived: false);
+    isArchived: false,
+    isTracked: true);
 
 SetLog set(int id, int exerciseId, int? doneAtMin) => SetLog(
     id: id,
