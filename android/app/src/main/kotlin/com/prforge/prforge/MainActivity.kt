@@ -53,6 +53,14 @@ class MainActivity : FlutterActivity() {
                         cancelRestEnd()
                         result.success(null)
                     }
+                    "startRestTimer" -> {
+                        startRestTimer(call.arguments as? Map<*, *>)
+                        result.success(null)
+                    }
+                    "stopRestTimer" -> {
+                        RestTimerService.stop(this)
+                        result.success(null)
+                    }
                     "requestNotificationPermission" -> {
                         requestNotificationPermission()
                         result.success(null)
@@ -144,6 +152,21 @@ class MainActivity : FlutterActivity() {
         val alarms = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         alarms.cancel(restAlarmIntent(null))
         cancelTickAlarms(alarms)
+    }
+
+    // ───────── Rest timer keep-alive (screen off) ─────────
+
+    // A foreground service stops Android from freezing the app and a wake lock
+    // keeps the CPU awake, so the Dart rest timer still fires (and speaks the
+    // next set) with the screen off.
+    private fun startRestTimer(args: Map<*, *>?) {
+        val at = (args?.get("atMillis") as? Number)?.toLong() ?: 0L
+        try {
+            RestTimerService.start(this, at)
+        } catch (_: IllegalStateException) {
+            // Android 12+ may forbid starting a foreground service from the
+            // background. The rest alarm still beeps; speech is best effort.
+        }
     }
 
     // Only the notification needs this; sound and vibration work without it.

@@ -86,6 +86,17 @@ class FeedbackService {
 
   Future<void> cancelRestEnd() => _invokeQuietly('cancelRestEnd');
 
+  /// Keeps the app process (and so the Dart rest timer that speaks the next
+  /// set) alive while the screen is off. Android may freeze a background app,
+  /// which would silence the speech although the rest alarm still beeps.
+  /// [endsAt] is only a safety net: the service stops itself after it.
+  Future<void> startRestTimer(DateTime endsAt) =>
+      _invokeQuietly('startRestTimer', {
+        'atMillis': endsAt.millisecondsSinceEpoch,
+      });
+
+  Future<void> stopRestTimer() => _invokeQuietly('stopRestTimer');
+
   /// Android 13+ asks before showing notifications; sound works without it.
   Future<void> requestNotificationPermission() =>
       _invokeQuietly('requestNotificationPermission');

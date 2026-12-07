@@ -58,7 +58,12 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
             sound: settings.sound, vibration: settings.vibration);
       }
       ref.read(restTimerProvider.notifier).stop();
-      ref.read(workoutActionsProvider).announceNext();
+      // Keep the process alive until the speech is done when the screen is off.
+      ref
+          .read(workoutActionsProvider)
+          .announceNext()
+          .whenComplete(() =>
+              ref.read(restAlarmControllerProvider).announcementFinished());
     } else {
       _countdownIfDue(timer);
       if (mounted) setState(() {});
